@@ -15,8 +15,11 @@ Physical numbers come from the Innovus reports in `flow/04_signoff/outputs/repor
 | RTL simulation | Xcelium 23.09: bubble-sort program runs on the RISC-V core, prints "The numbers are sorted!", `$finish` at 22,150 ns | `flow/01_simulation/outputs/logs/xrun_rtl_bubblesort.log` |
 | Technology | FreePDK45, NanGate45 standard cells, 10 metal layers | `flow/03_pnr/inputs/libraries/` |
 | Macros | 8 x OpenRAM `sram_32x4096_1rw_wm8` | `flow/03_pnr/inputs/innovus.tcl` |
-| Instances | 109,725 | `qor_summary.txt` |
-| Instance area | 2.585 mm² (1.444 mm² macros, 1.140 mm² standard cells) | `qor_summary.txt` |
+| Instances | 25,230 after routing (109,725 with fillers) | `flow/03_pnr/outputs/reports/post_route_opt/qor_summary.txt`, `qor_summary.txt` |
+| Instance area | 2.178 mm² after routing: 1.444 mm² macros, 0.734 mm² standard cells (2.585 mm² with fillers) | same |
+| Core utilization | 80.9% at floorplan | `flow/03_pnr/outputs/reports/floorplan/check_floorplan.rpt` |
+| Synthesis | 18,281 leaf instances: 2,264 sequential, 16,017 combinational, 65 clock-gating cells; worst reg2reg slack +20 ps at the synthesis stage | `flow/02_synthesis/outputs/reports/post_syn_opt/report_qor.rpt` |
+| Clock tree | 2,198 sinks, setup skew 0.08 ns, hold skew 0.03 ns, insertion delay 1.22 to 1.31 ns | `flow/03_pnr/outputs/reports/cts/skew_groups.rpt` |
 | Clock | 20 ns period (50 MHz) | `constraints/lp_riscv_top.sdc` |
 | Setup timing | WNS +0.311 ns, TNS 0, 0 violating paths of 7,144 | `signoff_setup_timing/lp_riscv_top_postRoute.summary` |
 | Hold timing | WNS 0.000 ns, TNS 0 | `signoff_hold_timing/lp_riscv_top_postRoute_hold.summary` |
@@ -26,6 +29,25 @@ Physical numbers come from the Innovus reports in `flow/04_signoff/outputs/repor
 | Antenna (`check_antenna`) | 0 violations | `antenna.rpt` |
 
 DRC and connectivity are also at zero after routing and after post-route optimisation (`flow/03_pnr/outputs/reports/route/`, `.../post_route_opt/`).
+
+---
+
+## Results by step
+
+Setup is the worst-case corner and hold the best-case corner, as reported by Innovus at each step. Instance area includes the eight macros (1.444 mm²). The last row adds fillers.
+
+| Step | Instances | Area (mm²) | Setup WNS (ns) | Hold WNS (ns) | Power (mW) |
+| --- | --- | --- | --- | --- | --- |
+| Synthesis (Genus) | 18,281 | 1.833 | +0.020 | n/a | 3.414 |
+| Floorplan | 23,131 | 2.176 | n/a | n/a | n/a |
+| Placement | 22,590 | 2.176 | +0.328 | n/a | 2.797 |
+| Clock tree synthesis | 22,840 | 2.176 | +0.415 | -0.081 (TNS -49.6) | 2.849 |
+| Post-CTS optimisation | 25,093 | 2.178 | +0.415 | 0.000 | 2.937 |
+| Routing | 25,219 | 2.178 | +0.302 | -0.002 | 2.907 |
+| Post-route optimisation | 25,230 | 2.178 | +0.301 | 0.000 | 2.907 |
+| Sign-off (with fillers) | 109,725 | 2.585 | +0.311 | 0.000 | 2.907 |
+
+Hold violations appear after clock tree synthesis and are repaired by the optimisation steps. DRC and connectivity are at zero from routing onward (`flow/03_pnr/outputs/reports/route/`, `post_route_opt/`) and the floorplan special-route check is clean. Power values are the report from each step with the default switching activity of 0.2.
 
 ---
 
